@@ -18,24 +18,34 @@ pipeline {
     stage('build') {
       steps {
         script {
-          docker.build('db', '-f docker/mariadb/Dockerfile docker/mariadb').withRun() { dbContainer ->
+          docker.build('db', '-f build/Dockerfile.mariadb build').withRun() { dbContainer ->
             waitUntilDbIsReady(dbContainer.id)
-            docker.build('apache', '-f docker/apache/Dockerfile docker/apache').inside("--link ${dbContainer.id}:db") {
+            def apache = docker.build('apache', '-f build/Dockerfile.php build')
+            def composer = docker.build('composer', '-f build/Dockerfile.composer build')
+            composer.inside {
               sh 'composer install --no-dev --no-progress'
+            }
+            apache.inside("--link ${dbContainer.id}:db") {
               sh "tar -cf ${env.DIST_FILE} src vendor"
               archiveArtifacts env.DIST_FILE
               stash name: 'website-tar', includes: env.DIST_FILE
-      
+            }
+
+            composer.inside {
               sh 'composer install --no-progress'
+            }
+            apache.inside("--link ${dbContainer.id}:db") {
               sh './vendor/bin/phpunit --log-junit phpunit-junit.xml || exit 0'
               junit 'phpunit-junit.xml'
+            }
 
-              script {
-                if (env.BRANCH_NAME == 'master') {
+            script {
+              if (env.BRANCH_NAME == 'master') {
+                composer.inside {
                   sh 'composer require --dev cyclonedx/cyclonedx-php-composer --no-progress'
                   sh 'composer CycloneDX:make-sbom --output-format=JSON --output-file=bom.json'
-                  uploadBOM(projectName: 'update.axonivy.com', projectVersion: 'master', bomFile: 'bom.json')
                 }
+                uploadBOM(projectName: 'update.axonivy.com', projectVersion: 'master', bomFile: 'bom.json')
               }
             }
           }          

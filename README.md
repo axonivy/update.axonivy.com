@@ -4,14 +4,13 @@
 
 Execute the following command in the root directory:
 
-	docker compose up -d
+	./up.sh
 
-This will build a PHP container with Apache2 and the php dependency manager Composer.
-You will also get a MariaDb container with and empty database.
+This installs the composer dependencies and starts a PHP container with Apache2 and a MariaDb container with an empty database.
 
-Install composer dependencies
+To update php dependencies, use the composer image that up.sh builds from build/Dockerfile.composer:
 
-	docker compose exec web composer install
+	docker run --rm --interactive --tty --user $(id -u):$(id -g) --volume $PWD:/app composer update
 
 ## Test
 
