@@ -1,0 +1,15 @@
+services:
+  web:
+    build:
+      context: ./build
+      dockerfile: Dockerfile.php
+    volumes:
+      - ./:/var/www/html
+    ports:
+      - 8080:80
+  db:
+    build:
+      context: ./build
+      dockerfile: Dockerfile.mariadb
+    ports:
+      - 3306:3306
