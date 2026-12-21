@@ -40,7 +40,7 @@ pipeline {
             }
 
             script {
-              if (env.BRANCH_NAME == 'master') {
+              if (env.BRANCH_NAME == 'main') {
                 composer.inside {
                   sh 'composer require --dev cyclonedx/cyclonedx-php-composer --no-progress'
                   sh 'composer CycloneDX:make-sbom --output-format=JSON --output-file=bom.json'
